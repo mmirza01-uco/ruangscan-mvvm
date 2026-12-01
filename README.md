@@ -1,70 +1,160 @@
-# RuangScan mobile (Flutter)
+# RuangScan Mobile: MVVM di Flutter
 
-Aplikasi HP untuk mengambil data ruangan: ukur manual (atau LiDAR), foto tiap dinding, lalu unggah. Edit denah dilakukan di web app.
+RuangScan adalah aplikasi untuk mengukur ruangan dan membuat denahnya. Aplikasi mobile ini dipakai petugas lapangan untuk mengukur ruangan (manual dinding per dinding, atau LiDAR), memotret tiap dinding, lalu mengunggah hasilnya. Denah kemudian dirapikan lewat web app. Proyek ini adalah implementasi proposal AFL 1 mata kuliah Mobile Application Development (Universitas Ciputra Online).
 
-Status 24 Nov 2026: semua alur Must jalan dengan **data lokal** (belum tersambung ke Firebase). 30 test lulus.
+Repository ini dikumpulkan untuk AFL 2: implementasi pola arsitektur MVVM (Model-View-ViewModel) dengan package `provider`.
 
-## Menjalankan
+| | |
+|---|---|
+| Mahasiswa | Moch Mirza Ilham Tontowi (0706012424026) |
+| Framework | Flutter 3.47 (Dart 3.13), `provider` 6.1 |
+| Test | 86 test lulus (unit, ViewModel, widget); 3 test render gambar hanya jalan dengan `RENDER=1` |
 
-1. Buka DeviceHub (simulator), lalu dari folder ini: `flutter run`
-2. Akun demo: `demo@ruangscan.id` / `ruangscan123` (Petugas di SMA Averos, Admin di MTs Sains Algebra, punya workspace Pribadi "Rumah saya").
-3. Test: `flutter test`. Render semua layar ke PNG untuk dicek: `RENDER=1 flutter test test/screens --update-goldens` (hasil di `test/screens/out/`, hapus setelah dicek).
+<p>
+  <img src="test/screens/out/m04_beranda.png" width="200" alt="Beranda">
+  <img src="test/screens/out/m07_ruangan.png" width="200" alt="Daftar ruangan">
+  <img src="test/screens/out/e03_denah.png" width="200" alt="Denah">
+  <img src="test/screens/out/m11_pratinjau.png" width="200" alt="Pratinjau 3D">
+</p>
 
-Simulator tidak punya kamera, jadi foto otomatis dipilih dari galeri.
+## 1. Pola MVVM dan komponennya
 
-## Layar yang sudah jadi
+MVVM memisahkan aplikasi menjadi tiga lapisan dengan arah ketergantungan satu arah: View mengenal ViewModel, ViewModel mengenal Model, dan Model tidak mengenal keduanya.
 
-| Hi-fi | Layar | File |
-|---|---|---|
-| S01 | Pengenalan (sekali saat pertama buka) | `features/onboarding/` |
-| M01–M03 | Masuk, Daftar, Jenis akun | `features/auth/` |
-| M04, M05, M06 | Beranda Organisasi, Beranda Pribadi, Pilih workspace | `features/home/home_shell.dart` |
-| M07 | Daftar ruangan (cari + 3 filter) | `features/rooms/` |
-| M08 | Pilih cara ukur (manual / LiDAR) | `features/measure/method_screen.dart` |
-| M10a–M10e | Bentuk, ukuran, keliling dinding, pintu dan jendela, tinggi dan foto | `features/measure/measure_flow.dart` |
-| M11 | Pratinjau 3D (bisa diputar) + ringkasan | `features/preview/`, `widgets/room_3d.dart` |
-| M12 | Antrean unggah | `features/upload/` |
-| — | Profil (keluar, mode offline uji) | `features/profile/` |
-| S02–S04, S06–S11, S13 | Kosong, offline, izin kamera, validasi angka, keluar = draf, toast, gagal memuat, kuota gratis | tersebar di layar terkait |
+```mermaid
+flowchart LR
+  V["View<br/>widget Flutter<br/>(lib/views)"] -- "aksi: context.read()" --> VM["ViewModel<br/>ChangeNotifier<br/>(lib/viewmodels)"]
+  VM -- "notifyListeners() → Consumer build ulang" --> V
+  VM -- "CRUD" --> R["Repository<br/>(lib/repositories)"]
+  R --> E["Entity<br/>(lib/models)"]
+  R --> S[("Penyimpanan<br/>JSON lokal / Firebase Auth")]
+```
 
-Belum: S05 skeleton (data lokal langsung tampil, jadi tidak perlu), S12 akses dicabut (butuh server), M09 layar pindai LiDAR (butuh kode Swift + iPhone ber-LiDAR).
+**Model** berisi data dan aturan bisnis yang tidak bergantung pada UI. Di RuangScan, Model terdiri atas dua bagian:
 
-## Arsitektur
+- Entity di `lib/models/`: `Workspace`, `Membership`, `Property`, `Room`, `Opening`, `WallSpec`, `Pillar`, `FloorArea`, ditambah logika denah (`PlanDraft`, `ShapeFactory`, `PerimeterWalk`) dan validasi angka ukur (`units.dart`). Semua file ini murni Dart, tanpa import widget Flutter.
+- Repository di `lib/repositories/`: satu interface per entity, masing-masing dengan operasi CRUD, plus implementasi lokalnya.
+
+**ViewModel** (`lib/viewmodels/`) menyimpan state yang dibutuhkan layar dan menyediakan aksi yang bisa dipanggil layar. Setiap ViewModel adalah turunan `ChangeNotifier` dan memanggil `notifyListeners()` setelah state berubah. ViewModel tidak pernah mengimpor widget.
+
+**View** (`lib/views/`) hanya berisi widget. View membaca state lewat `Consumer<...>` dari package `provider`, sehingga widget di dalam `builder` dibangun ulang saat ViewModel berubah. Untuk aksi di dalam callback (misalnya tombol), View memakai `context.read<...>()` agar tidak ikut berlangganan perubahan.
+
+Contoh alur menambah ruangan:
+
+1. Pengguna mengetuk "Ukur ruangan baru" di `RoomsScreen` (View).
+2. View memanggil `context.read<RoomViewModel>().addRoom(propertyId, nama)`.
+3. `RoomViewModel` meneruskan ke `RoomRepository.add(...)`, menyimpan ruangan baru di state-nya, lalu memanggil `notifyListeners()`.
+4. `Consumer<RoomViewModel>` di `RoomsScreen` dan di beranda (jumlah ruangan per properti) dibangun ulang dan menampilkan ruangan baru.
+
+## 2. Struktur folder
 
 ```
 lib/
-  core/       model data, geometri denah, angka (murni Dart, tanpa Flutter UI)
-  data/       penyimpanan lokal, repository, foto, unggah, cara ukur, impor RoomPlan
-  app/        AppState: satu sumber kebenaran untuk seluruh layar
-  features/   layar per fitur
-  widgets/    komponen bersama (chip status, denah 2D, model 3D, tombol, field ukur)
-  theme/      token desain dari hi-fi (warna semen + hijau, IBM Plex)
+  main.dart              inisialisasi Firebase, MultiProvider, RootGate
+  models/                Model: entity + logika denah (murni Dart)
+  repositories/          Model: interface + implementasi CRUD per entity
+  services/              layanan device: kamera, unggah, cara ukur, impor LiDAR
+  viewmodels/            ViewModel (ChangeNotifier) + composition root
+  views/                 View: layar per fitur
+    auth/ home/ measure/ onboarding/ preview/ profile/ rooms/ upload/
+    widgets/             komponen bersama (denah 2D, model 3D, tombol, field)
+    theme/               token desain (warna, tipografi)
+test/
+  models/                unit test logika denah dan angka
+  repositories/          unit test pesan error Firebase Auth
+  services/              unit test adapter LiDAR
+  viewmodels/            test ViewModel + CRUD
+  widget/                widget test alur layar
+  screens/               render layar ke PNG (folder out/)
 ```
 
-Format denah sama dengan web editor (`docs/spek-editor-web.md`): titik sudut dalam mm searah jarum jam, dinding i = sudut i ke i+1 (D1, D2, ...), bukaan = dinding + jarak dari sudut awal + lebar.
+## 3. ViewModel dan layar yang memakainya
 
-## Design pattern (bahan AFL 2)
+| ViewModel | Tanggung jawab | Dipakai oleh View |
+|---|---|---|
+| `AppViewModel` | start-up, error saat memuat, onboarding, tab beranda | `RootGate`, `OnboardingScreen`, `HomeShell`, `PreviewScreen` |
+| `SessionViewModel` | masuk, daftar, Google, keluar, verifikasi email, ganti nama/password, hapus akun | layar `auth/`, `ProfileTab`, `ChangePasswordScreen`, `DeleteAccountScreen`, `VerifyBanner` |
+| `WorkspaceViewModel` | workspace aktif, peran pengguna, CRUD workspace dan properti, kuota paket gratis | beranda, `RoomsScreen`, `ProfileTab`, `DeleteAccountScreen` |
+| `RoomViewModel` | daftar ruangan, CRUD ruangan, hak hapus per peran | `RoomsScreen`, `MethodScreen`, `MeasureFlow`, `PreviewScreen`, beranda |
+| `UploadViewModel` | antrean unggah, progres, status online/offline, coba lagi | `UploadTab`, `HomeShell` (badge), `PreviewScreen`, `ProfileTab` |
 
-1. **Repository** (`data/repositories.dart`): layar hanya mengenal `WorkspaceRepository` dan `RoomRepository`. Versi lokal sekarang (`Local...`), versi Firestore nanti; layar tidak berubah.
-2. **Strategy** (`data/measure_methods.dart`): `ManualMethod` dan `LidarMethod` punya kontrak yang sama (`isAvailable`). Juga `PhotoService` dan `Uploader` (versi asli vs versi test).
-3. **Factory** (`core/geometry.dart`, `ShapeFactory`): bentuk + beberapa angka diubah jadi titik sudut (persegi, L, U).
-4. **Observer** (`app/app_state.dart`): `AppState` adalah `ChangeNotifier`; layar mendengarkan lewat `AppScope` (InheritedNotifier) dan menggambar ulang saat data berubah.
-5. **Adapter** (`data/roomplan_import.dart`): mengubah format CapturedRoom Apple (matriks 4×4, meter) ke format denah kita (mm, searah jarum jam).
+Semua ViewModel dan repository dibuat di satu tempat, `lib/viewmodels/view_models.dart` (composition root). `main.dart` hanya memanggil `ViewModels.local(...)` lalu memasang `vms.providers` ke `MultiProvider`. Test memakai composition root yang sama dengan penyimpanan di memori, sehingga test menjalankan kode yang sama dengan aplikasi.
 
-## Yang masih sementara (diganti saat Firebase siap)
+Alur ukur (`MeasureFlow`) menyimpan isian sementara (isi text field, langkah yang sedang aktif) di `State` widget-nya sendiri, karena data itu hanya hidup selama layar terbuka. Setiap kali draf disimpan, layar memanggil `RoomViewModel.saveRoom`.
 
-| Sekarang | Nanti |
-|---|---|
-| `FakeAuthRepository` (akun di memori, hilang saat app ditutup; sesi tetap tersimpan) | Firebase Auth |
-| `LocalDb` (satu file JSON di HP) | Firestore (+ cache offline bawaan) |
-| `FakeUploader` (cek foto ada, lalu pura-pura mengirim) | Firebase Storage + Firestore |
-| Mode offline lewat sakelar di Profil | Deteksi sinyal sungguhan |
-| LiDAR: data contoh `assets/samples/roomplan_kelas.json` | Kode Swift RoomPlan lewat MethodChannel `ruangscan/roomplan` |
+## 4. CRUD per entity
 
-## Keputusan kecil yang diambil saat membangun
+| Entity | Create | Read | Update | Delete | Di aplikasi |
+|---|---|---|---|---|---|
+| Workspace | `create` | `forUser` | `update` | `delete` (beserta properti dan ruangan) | Jenis akun, Buat organisasi; Profil → Workspace |
+| Property | `add` | `byWorkspace` | `update` | `delete` (beserta ruangan) | Tambah properti; menu ⋮ di daftar ruangan |
+| Room | `add` | `all`, `byProperty` | `save` (ukuran, foto, status, nama) | `delete` | Ukur ruangan baru, alur ukur, menu ⋮ di pratinjau |
+| Akun | `signUp` | `restore`, `reload` | `updateName`, `changePassword` | `deleteAccount` | Daftar, Profil, Hapus akun |
 
-- Bentuk U butuh 5 ukuran (hi-fi menulis 6): kedua kaki dianggap sama panjang.
-- Owner/Admin boleh menambah properti dari HP selama web app belum ada.
-- Foto diperkecil di HP (maks 1600 px, kualitas 70) sebelum disimpan.
-- Unggah butuh tinggi plafon + 1 foto per dinding; tanpa itu tombolnya jadi "Lengkapi".
-- Tidak memakai Riverpod/Drift dari proposal AFL 1: state cukup dengan `ChangeNotifier` bawaan Flutter, penyimpanan cukup file JSON. Lebih sedikit dependensi. Bisa dijelaskan di laporan sebagai keputusan desain.
+Data workspace, properti, dan ruangan disimpan di HP (file JSON lewat `LocalDb`). Akun sudah memakai Firebase Auth. Karena ViewModel hanya mengenal interface repository, pindah ke Firestore cukup dengan menulis `FirestoreRoomRepository implements RoomRepository` dan memasangnya di composition root. ViewModel dan View tidak perlu diubah.
+
+## 5. Design pattern lain dan alasannya
+
+Selain MVVM, aplikasi ini memakai lima design pattern. Masing-masing menjawab masalah tertentu di RuangScan.
+
+| Pattern | Lokasi | Masalah yang diselesaikan |
+|---|---|---|
+| Repository | `repositories/*_repository.dart` | Penyimpanan akan berpindah dari JSON lokal ke Firestore. Dengan interface, perpindahan itu tidak menyentuh ViewModel. Test juga bisa memakai penyimpanan di memori. |
+| Observer | semua ViewModel (`ChangeNotifier`) + `Consumer` | Satu perubahan (misalnya ruangan selesai diunggah) harus terlihat di beberapa layar sekaligus: daftar ruangan, beranda, badge tab Unggah. Layar cukup berlangganan dan tidak perlu saling memberi tahu. |
+| Strategy | `services/measure_methods.dart`, `PhotoService`, `Uploader` | Ada dua cara ukur (manual dan LiDAR) dengan kontrak sama. HP tanpa LiDAR otomatis hanya menawarkan cara manual. `PhotoService` dan `Uploader` punya versi asli dan versi test. |
+| Factory | `models/geometry.dart` (`ShapeFactory`) | Petugas memilih bentuk (persegi, L, U) lalu mengisi beberapa angka. Factory mengubahnya menjadi titik sudut denah, sehingga layar tidak perlu tahu rumus tiap bentuk. |
+| Adapter | `services/roomplan_import.dart` | Hasil pindai LiDAR Apple (RoomPlan) memakai matriks 4×4 dalam meter. Adapter mengubahnya ke format denah RuangScan (titik sudut dalam mm, searah jarum jam), sehingga sisa aplikasi hanya mengenal satu format. |
+
+Package `provider` dipilih sesuai brief. Proposal AFL 1 menyebut Riverpod, tetapi keduanya sama-sama memakai `ChangeNotifier` sebagai ViewModel, jadi desain lapisannya tetap sama.
+
+## 6. Dampak MVVM pada struktur kode
+
+Sebelum refactor (commit pertama di repository ini), seluruh state ada di satu kelas `AppState` sepanjang 450 baris. Kelas itu mengurus sesi, workspace, properti, ruangan, antrean unggah, dan onboarding sekaligus, lalu dibagikan ke semua layar lewat `InheritedNotifier`. Satu interface `WorkspaceRepository` juga mengurus workspace sekaligus properti.
+
+| Aspek | Sebelum | Sesudah |
+|---|---|---|
+| Kelas state | 1 kelas, 450 baris | 5 ViewModel, 76 sampai 177 baris |
+| Akibat satu perubahan | setiap perubahan membangun ulang semua layar yang memakai `AppState` | hanya `Consumer` dari ViewModel yang berubah yang dibangun ulang |
+| Repository | 2 interface dalam 1 file (86 baris), workspace dan properti dicampur | 5 interface, satu per entity (`workspace`, `property`, `room`, `settings`, `auth`) |
+| CRUD | properti dan workspace hanya bisa dibuat dan dibaca | semua entity punya create, read, update, delete |
+| Cara layar mengakses state | `AppScope.of(context)` ke satu objek besar | 15 `Consumer`/`ConsumerN` dan 31 `context.read<...>()` ke ViewModel yang spesifik |
+| Folder | `core/ data/ app/ features/ widgets/ theme/` | `models/ repositories/ services/ viewmodels/ views/` |
+
+Dampaknya paling terasa pada tiga hal:
+
+1. Perubahan jadi lokal. Menambah fitur ubah dan hapus properti hanya menyentuh `PropertyRepository`, `WorkspaceViewModel`, dan menu di `RoomsScreen`. Kode antrean unggah dan sesi tidak tersentuh, padahal sebelumnya semuanya berada di file yang sama.
+2. Test lebih terarah. Test CRUD (`test/viewmodels/crud_test.dart`) menguji ViewModel langsung tanpa membangun widget. Semua 78 test yang ada sebelum refactor tetap lulus setelah refactor, jadi perilaku aplikasi terbukti tidak berubah.
+3. Ketergantungan terlihat dari konstruktor. `UploadViewModel` menerima `RoomViewModel`, `Uploader`, dan `NetworkStatus`. Siapa bergantung pada siapa bisa dibaca di composition root dan tidak tersembunyi di dalam satu kelas besar.
+
+Riwayat commit repository ini menunjukkan perubahan langkah demi langkah: kode sebelum MVVM, pemindahan folder, pemecahan `AppState` menjadi ViewModel, lalu penambahan CRUD.
+
+## 7. Cara menjalankan
+
+Kebutuhan: Flutter 3.47 atau lebih baru, ditambah Xcode (iOS simulator), Android SDK (emulator Android), atau Chrome.
+
+```bash
+git clone https://github.com/mmirza01-uco/ruangscan-mvvm.git
+cd ruangscan-mvvm
+flutter pub get
+
+# iOS simulator atau emulator Android yang sedang terbuka
+flutter run
+
+# atau di browser
+flutter run -d chrome
+
+# semua test
+flutter test
+```
+
+Akun demo: `demo@ruangscan.id`, password `ruangscan123`. Akun ini berperan sebagai Petugas di workspace SMA Averos, Admin di MTs Sains Algebra, dan Pemilik workspace pribadi "Rumah saya". Ganti workspace lewat chip nama workspace di beranda untuk melihat perbedaan hak tiap peran. Pengguna juga bisa mendaftar akun baru di layar Daftar.
+
+Data contoh untuk akun demo sudah terisi saat aplikasi pertama kali dibuka. Simulator tidak punya kamera, jadi foto dinding diambil dari galeri. Untuk mencoba antrean unggah tanpa sinyal, nyalakan "Mode offline (uji)" di tab Profil.
+
+## 8. Refleksi
+
+Sebelum tugas ini, semua state RuangScan saya taruh di satu kelas `AppState`. Cara itu terasa cepat di awal, tetapi setiap fitur baru membuat kelas tersebut makin panjang, dan saya harus membaca 450 baris untuk mengubah satu hal kecil. Memecahnya menjadi lima ViewModel memaksa saya menjawab pertanyaan yang sebelumnya saya hindari: data ini milik siapa, dan siapa yang boleh mengubahnya.
+
+Tantangan terbesar adalah ketergantungan antar-ViewModel. Saat properti dihapus, ruangan di dalamnya juga harus hilang dari `RoomViewModel`. Kalau kedua ViewModel saling memanggil, muncul ketergantungan melingkar. Solusinya, `RoomViewModel` mendengarkan `WorkspaceViewModel` dan memuat ulang data dari repository setiap kali ada penghapusan. Tantangan lain adalah menjaga perilaku aplikasi tetap sama selama refactor, dan di sini 78 test yang sudah ada sangat membantu karena setiap langkah bisa langsung dicek.
+
+Pelajaran utama saya: manfaat MVVM paling terasa saat perubahan berikutnya datang. Fitur ubah dan hapus properti, misalnya, cukup menyentuh tiga file.

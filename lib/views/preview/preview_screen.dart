@@ -25,7 +25,8 @@ class PreviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer3<WorkspaceViewModel, RoomViewModel, UploadViewModel>(
       builder: (context, workspaceVm, roomVm, uploadVm, _) {
-        final r = roomVm.room(roomId);
+        final r = roomVm.find(roomId);
+        if (r == null) return const Scaffold(); // just deleted, the screen is closing
         if (!r.hasPlan) {
           return Scaffold(
             appBar: AppBar(title: Text('Pratinjau ${r.name}')),

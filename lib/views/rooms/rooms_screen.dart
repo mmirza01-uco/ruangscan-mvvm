@@ -47,6 +47,8 @@ class _RoomsScreenState extends State<RoomsScreen> {
   Widget build(BuildContext context) {
     return Consumer3<WorkspaceViewModel, RoomViewModel, UploadViewModel>(
       builder: (context, workspaceVm, roomVm, uploadVm, _) {
+        // Just deleted: this screen is on its way out, draw nothing.
+        if (!workspaceVm.knowsProperty(widget.propertyId)) return const Scaffold();
         final p = workspaceVm.property(widget.propertyId);
         final all = roomVm.rooms(p.id);
         final rooms = all.where(_keep).toList();
