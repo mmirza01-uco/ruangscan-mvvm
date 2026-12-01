@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/app_view_model.dart';
 import 'package:ruangscan/models/geometry.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
@@ -31,7 +32,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
-  void _done() => AppScope.read(context).finishOnboarding();
+  void _done() => context.read<AppViewModel>().finishOnboarding();
 
   @override
   Widget build(BuildContext context) {

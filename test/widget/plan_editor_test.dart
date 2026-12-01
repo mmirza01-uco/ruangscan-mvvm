@@ -12,8 +12,8 @@ import 'plan_helpers.dart';
 Future<dynamic> openPlan(WidgetTester tester, {String room = 'Kelas XI-2'}) async {
   phoneSize(tester);
   final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-  await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-  await tester.pumpWidget(RuangScanApp(state: s));
+  await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+  await tester.pumpWidget(RuangScanApp(vms: s));
   await tester.pumpAndSettle();
   await tapText(tester, 'Gedung A');
   await tapText(tester, room);
@@ -76,7 +76,7 @@ void main() {
     await g.up();
     await tester.pumpAndSettle();
     expect(find.text('Pintu di D1'), findsOneWidget);
-    final door = (s as dynamic).room('r-xi2').openings.single as Opening;
+    final door = (s as dynamic).rooms.room('r-xi2').openings.single as Opening;
     expect(door.offsetMm % 50, 0);
     expect(door.offsetMm, closeTo(5550, 100));
     expect(tester.widget<TextField>(measureField('Jarak sisi kiri')).controller!.text, (door.offsetMm / 1000).toStringAsFixed(2).replaceAll('.', ','));
@@ -120,7 +120,7 @@ void main() {
     await tester.enterText(measureField('Tinggi'), '0,4');
     await tester.pump();
     await closePanel(tester);
-    final vent = (s as dynamic).room('r-xi2').openings.single as Opening;
+    final vent = (s as dynamic).rooms.room('r-xi2').openings.single as Opening;
     expect(vent.span, (2100, 2500));
     expect(vent.type, OpeningType.ventilasi);
     expect(areaMm2(planCorners(tester)), greaterThan(0));

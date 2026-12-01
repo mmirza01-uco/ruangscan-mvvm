@@ -8,9 +8,9 @@ void main() {
   testWidgets('H01 + H03: pemilik swipes a room away after confirming', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.runAsync(() => s.switchWorkspace('ws-rumah-demo'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.runAsync(() => s.workspaces.switchWorkspace('ws-rumah-demo'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
 
     await tester.drag(find.text('Kamar 1'), const Offset(-300, 0));
@@ -33,8 +33,8 @@ void main() {
   testWidgets('H04: petugas sees only Hapus hasil ukur on a draft, and no swipe', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gedung A'));
     await tester.pumpAndSettle();
@@ -51,7 +51,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kelas XI-1'), findsOneWidget);
     expect(find.text('Hasil ukur Kelas XI-1 dihapus.'), findsOneWidget);
-    expect(s.room('r-xi1').corners, isEmpty);
+    expect(s.rooms.room('r-xi1').corners, isEmpty);
 
     await tester.tap(find.text('Kelas X-1')); // uploaded → preview
     await tester.pumpAndSettle();

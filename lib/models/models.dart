@@ -31,7 +31,8 @@ class Workspace {
 
   bool get isPersonal => type == WorkspaceType.personal;
 
-  Workspace copyWith({Map<String, Membership>? members}) => Workspace(id: id, name: name, type: type, members: members ?? this.members);
+  Workspace copyWith({String? name, Map<String, Membership>? members}) =>
+      Workspace(id: id, name: name ?? this.name, type: type, members: members ?? this.members);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -69,6 +70,9 @@ class Property {
   final String workspaceId;
   final String name;
   final String description;
+
+  Property copyWith({String? name, String? description}) =>
+      Property(id: id, workspaceId: workspaceId, name: name ?? this.name, description: description ?? this.description);
 
   Map<String, dynamic> toJson() => {'id': id, 'workspaceId': workspaceId, 'name': name, 'description': description};
 

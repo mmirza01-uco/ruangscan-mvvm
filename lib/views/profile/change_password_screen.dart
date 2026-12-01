@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
 import 'package:ruangscan/views/widgets/rs_error_banner.dart';
@@ -42,7 +43,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     setState(() => _loading = true);
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await AppScope.read(context).changePassword(current: _current.text, next: _next.text);
+      await context.read<SessionViewModel>().changePassword(current: _current.text, next: _next.text);
       if (!mounted) return;
       Navigator.of(context).pop();
       messenger
@@ -57,7 +58,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final email = AppScope.of(context).user?.email ?? '';
+    final email = context.select<SessionViewModel, String>((vm) => vm.user?.email ?? '');
     return Scaffold(
       appBar: AppBar(title: const Text('Ganti password')),
       body: SafeArea(

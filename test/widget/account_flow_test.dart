@@ -17,7 +17,7 @@ void main() {
   testWidgets('A01-A02: lupa password sends the link and shows the countdown', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.enterText(field('Email'), 'siti@email.com');
     await tapText(tester, 'Lupa password?');
     expect(find.text('Reset password'), findsOneWidget);
@@ -25,7 +25,7 @@ void main() {
     await tapText(tester, 'Kirim link reset');
     expect(find.text('Cek email kamu'), findsOneWidget);
     expect(find.text('Kirim ulang (1:00)'), findsOneWidget);
-    expect((s.auth as FakeAuthRepository).resetsSent, ['siti@email.com']);
+    expect((s.session.auth as FakeAuthRepository).resetsSent, ['siti@email.com']);
 
     await tester.pump(const Duration(seconds: 3));
     expect(find.text('Kirim ulang (0:57)'), findsOneWidget);
@@ -36,8 +36,8 @@ void main() {
   testWidgets('A04 + A07 + A10: delete account from Profil lands on Masuk with a toast', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     await tapText(tester, 'Profil');
     expect(find.text('Email terverifikasi'), findsOneWidget);
@@ -58,9 +58,9 @@ void main() {
   testWidgets('A03: verify banner on home after sign-up, closable', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    final u = (await tester.runAsync(() => s.signUp(name: 'Siti', email: 'siti@email.com', password: 'rahasia123')))!;
-    await tester.runAsync(() => s.startWith(u, type: WorkspaceType.personal));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    final u = (await tester.runAsync(() => s.session.signUp(name: 'Siti', email: 'siti@email.com', password: 'rahasia123')))!;
+    await tester.runAsync(() => s.session.startWith(u, type: WorkspaceType.personal));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     expect(find.text('Verifikasi email kamu'), findsOneWidget);
     await tester.tap(find.byTooltip('Tutup'));

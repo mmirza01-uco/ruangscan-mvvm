@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/app_view_model.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
+import 'package:ruangscan/viewmodels/workspace_view_model.dart';
+import 'package:ruangscan/viewmodels/room_view_model.dart';
+import 'package:ruangscan/viewmodels/upload_view_model.dart';
 import 'package:ruangscan/models/geometry.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/models/units.dart';
@@ -19,16 +24,17 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    return ValueListenableBuilder<int>(
-      valueListenable: s.homeTab,
-      builder: (context, tab, _) => Scaffold(
-        body: SafeArea(
-          bottom: false,
-          child: IndexedStack(index: tab, children: const [PropertiesTab(), UploadTab(), ProfileTab()]),
-        ),
-        bottomNavigationBar: _TabBar(tab: tab, pending: s.pendingCount, onTap: (i) => s.homeTab.value = i),
-      ),
+    return Consumer2<AppViewModel, UploadViewModel>(
+      builder: (context, appVm, uploadVm, _) {
+        final tab = appVm.homeTab;
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(index: tab, children: const [PropertiesTab(), UploadTab(), ProfileTab()]),
+          ),
+          bottomNavigationBar: _TabBar(tab: tab, pending: uploadVm.pendingCount, onTap: appVm.goToTab),
+        );
+      },
     );
   }
 }
@@ -105,23 +111,26 @@ class PropertiesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final ws = s.current;
-    if (ws == null) return const Center(child: Text('Belum ada workspace.'));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: WorkspaceChip(name: ws.name, role: s.role!.label),
-          ),
-        ),
-        const VerifyBanner(),
-        if (!s.network.online) OfflineBanner(since: s.offlineSince),
-        Expanded(child: ws.isPersonal ? const _PersonalHome() : const _OrgHome()),
-      ],
+    return Consumer2<WorkspaceViewModel, UploadViewModel>(
+      builder: (context, workspaceVm, uploadVm, _) {
+        final ws = workspaceVm.current;
+        if (ws == null) return const Center(child: Text('Belum ada workspace.'));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: WorkspaceChip(name: ws.name, role: workspaceVm.role!.label),
+              ),
+            ),
+            const VerifyBanner(),
+            if (!uploadVm.online) OfflineBanner(since: uploadVm.offlineSince),
+            Expanded(child: ws.isPersonal ? const _PersonalHome() : const _OrgHome()),
+          ],
+        );
+      },
     );
   }
 }
@@ -213,60 +222,63 @@ class _OrgHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final props = s.properties;
-    final surveyor = s.role == Role.surveyor;
-    if (props.isEmpty) {
-      return SingleChildScrollView(
-        child: surveyor
-            ? const EmptyState(
-                icon: Icons.assignment_outlined,
-                title: 'Belum ada tugas',
-                body: 'Admin belum menugaskan properti kepadamu. Hubungi admin workspace.',
-              )
-            : EmptyState(
-                icon: Icons.apartment_outlined,
-                title: 'Belum ada properti',
-                body: 'Tambahkan gedung pertama, lalu ukur ruangannya. Admin juga bisa menambahkannya lewat web app.',
-                action: RsButton(label: 'Tambah properti', icon: Icons.add, onPressed: () => addPropertyFlow(context)),
-              ),
-      );
-    }
-    final rooms = [for (final p in props) ...s.rooms(p.id)];
-    final done = rooms.where((r) => r.status.measured).length;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-      children: [
-        Text('Properti', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 4),
-        Text(
-          surveyor ? '${props.length} properti ditugaskan kepadamu.' : '${props.length} properti di workspace ini.',
-          style: const TextStyle(fontSize: 16, color: RsColors.ink2),
-        ),
-        const SizedBox(height: 24),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+    return Consumer2<WorkspaceViewModel, RoomViewModel>(
+      builder: (context, workspaceVm, roomVm, _) {
+        final props = workspaceVm.properties;
+        final surveyor = workspaceVm.role == Role.surveyor;
+        if (props.isEmpty) {
+          return SingleChildScrollView(
+            child: surveyor
+                ? const EmptyState(
+                    icon: Icons.assignment_outlined,
+                    title: 'Belum ada tugas',
+                    body: 'Admin belum menugaskan properti kepadamu. Hubungi admin workspace.',
+                  )
+                : EmptyState(
+                    icon: Icons.apartment_outlined,
+                    title: 'Belum ada properti',
+                    body: 'Tambahkan gedung pertama, lalu ukur ruangannya. Admin juga bisa menambahkannya lewat web app.',
+                    action: RsButton(label: 'Tambah properti', icon: Icons.add, onPressed: () => addPropertyFlow(context)),
+                  ),
+          );
+        }
+        final rooms = [for (final p in props) ...roomVm.rooms(p.id)];
+        final done = rooms.where((r) => r.status.measured).length;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
           children: [
-            Text('$done', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text('dari ${rooms.length} ruangan sudah diukur', style: const TextStyle(fontSize: 16, color: RsColors.ink2)),
-              ),
+            Text('Properti', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 4),
+            Text(
+              surveyor ? '${props.length} properti ditugaskan kepadamu.' : '${props.length} properti di workspace ini.',
+              style: const TextStyle(fontSize: 16, color: RsColors.ink2),
             ),
+            const SizedBox(height: 24),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('$done', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text('dari ${rooms.length} ruangan sudah diukur', style: const TextStyle(fontSize: 16, color: RsColors.ink2)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _Progress(rooms.isEmpty ? 0 : done / rooms.length),
+            const SizedBox(height: 24),
+            const Divider(height: 1, color: RsColors.divider),
+            for (final p in props) _PropertyRow(property: p),
+            if (!surveyor) ...[
+              const SizedBox(height: 20),
+              RsButton(label: 'Tambah properti', secondary: true, icon: Icons.add, onPressed: () => addPropertyFlow(context)),
+            ],
           ],
-        ),
-        const SizedBox(height: 10),
-        _Progress(rooms.isEmpty ? 0 : done / rooms.length),
-        const SizedBox(height: 24),
-        const Divider(height: 1, color: RsColors.divider),
-        for (final p in props) _PropertyRow(property: p),
-        if (!surveyor) ...[
-          const SizedBox(height: 20),
-          RsButton(label: 'Tambah properti', secondary: true, icon: Icons.add, onPressed: () => addPropertyFlow(context)),
-        ],
-      ],
+        );
+      },
     );
   }
 }
@@ -278,45 +290,49 @@ class _PropertyRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rooms = AppScope.of(context).rooms(property.id);
-    final done = rooms.where((r) => r.status.measured).length;
-    return InkWell(
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomsScreen(propertyId: property.id))),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: RsColors.divider)),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(property.name, style: Theme.of(context).textTheme.titleLarge),
-                  if (property.description.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(property.description, style: const TextStyle(fontSize: 15, color: RsColors.ink2)),
-                  ],
-                ],
-              ),
+    return Consumer<RoomViewModel>(
+      builder: (context, roomVm, _) {
+        final rooms = roomVm.rooms(property.id);
+        final done = rooms.where((r) => r.status.measured).length;
+        return InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RoomsScreen(propertyId: property.id))),
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: RsColors.divider)),
             ),
-            SizedBox(
-              width: 72,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('$done/${rooms.length}', style: const TextStyle(fontFamily: kMono, fontSize: 16)),
-                  const SizedBox(height: 6),
-                  _Progress(rooms.isEmpty ? 0 : done / rooms.length, height: 4),
-                ],
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(property.name, style: Theme.of(context).textTheme.titleLarge),
+                      if (property.description.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(property.description, style: const TextStyle(fontSize: 15, color: RsColors.ink2)),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  width: 72,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('$done/${rooms.length}', style: const TextStyle(fontFamily: kMono, fontSize: 16)),
+                      const SizedBox(height: 6),
+                      _Progress(rooms.isEmpty ? 0 : done / rooms.length, height: 4),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Icon(Icons.chevron_right, color: RsColors.ink2),
+              ],
             ),
-            const SizedBox(width: 12),
-            const Icon(Icons.chevron_right, color: RsColors.ink2),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -341,61 +357,64 @@ class _PersonalHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    if (s.properties.isEmpty) {
-      return SingleChildScrollView(
-        child: EmptyState(
-          icon: Icons.home_outlined,
-          title: 'Belum ada properti',
-          body: 'Tambahkan rumah atau kontrakanmu, lalu ukur ruangannya satu per satu.',
-          action: RsButton(label: 'Tambah properti', icon: Icons.add, onPressed: () => addPropertyFlow(context)),
-        ),
-      );
-    }
-    final p = s.properties.first;
-    final rooms = s.rooms(p.id);
-    final area = rooms.where((r) => r.hasPlan).fold<double>(0, (a, r) => a + areaMm2(r.corners));
-    return Column(
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            children: [
-              Text(p.name, style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 4),
-              Text.rich(
-                TextSpan(
-                  style: const TextStyle(fontSize: 16, color: RsColors.ink2),
-                  children: [
-                    TextSpan(text: '${rooms.length} ruangan, luas lantai '),
-                    TextSpan(
-                      text: formatArea(area),
-                      style: const TextStyle(fontFamily: kMono, fontSize: 15),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              if (rooms.isEmpty) const EmptyState(icon: Icons.square_foot, title: 'Belum ada ruangan', body: 'Ruangan yang kamu ukur muncul di sini.'),
-              for (final r in rooms) SwipeRoomTile(room: r),
-              const SizedBox(height: 16),
-              Row(
+    return Consumer2<WorkspaceViewModel, RoomViewModel>(
+      builder: (context, workspaceVm, roomVm, _) {
+        if (workspaceVm.properties.isEmpty) {
+          return SingleChildScrollView(
+            child: EmptyState(
+              icon: Icons.home_outlined,
+              title: 'Belum ada properti',
+              body: 'Tambahkan rumah atau kontrakanmu, lalu ukur ruangannya satu per satu.',
+              action: RsButton(label: 'Tambah properti', icon: Icons.add, onPressed: () => addPropertyFlow(context)),
+            ),
+          );
+        }
+        final p = workspaceVm.properties.first;
+        final rooms = roomVm.rooms(p.id);
+        final area = rooms.where((r) => r.hasPlan).fold<double>(0, (a, r) => a + areaMm2(r.corners));
+        return Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
                 children: [
-                  const Expanded(
-                    child: Text('Paket gratis: 1 properti.', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
+                  Text(p.name, style: Theme.of(context).textTheme.headlineMedium),
+                  const SizedBox(height: 4),
+                  Text.rich(
+                    TextSpan(
+                      style: const TextStyle(fontSize: 16, color: RsColors.ink2),
+                      children: [
+                        TextSpan(text: '${rooms.length} ruangan, luas lantai '),
+                        TextSpan(
+                          text: formatArea(area),
+                          style: const TextStyle(fontFamily: kMono, fontSize: 15),
+                        ),
+                      ],
+                    ),
                   ),
-                  RsLink('Tambah properti', size: 15, onTap: () => addPropertyFlow(context)),
+                  const SizedBox(height: 12),
+                  if (rooms.isEmpty) const EmptyState(icon: Icons.square_foot, title: 'Belum ada ruangan', body: 'Ruangan yang kamu ukur muncul di sini.'),
+                  for (final r in rooms) SwipeRoomTile(room: r),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Paket gratis: 1 properti.', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
+                      ),
+                      RsLink('Tambah properti', size: 15, onTap: () => addPropertyFlow(context)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('Edit denah di komputer: ruangscan.id', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
                 ],
               ),
-              const SizedBox(height: 4),
-              const Text('Edit denah di komputer: ruangscan.id', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
-            ],
-          ),
-        ),
-        BottomBar(
-          children: [RsButton(label: 'Ukur ruangan baru', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id))],
-        ),
-      ],
+            ),
+            BottomBar(
+              children: [RsButton(label: 'Ukur ruangan baru', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id))],
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -403,17 +422,17 @@ class _PersonalHome extends StatelessWidget {
 // ---------------------------------------------------------------------------- flows and sheets
 
 Future<void> addPropertyFlow(BuildContext context) async {
-  final s = AppScope.read(context);
-  if (s.current!.isPersonal && s.properties.isNotEmpty) return showQuotaSheet(context);
+  final workspaceVm = context.read<WorkspaceViewModel>();
+  if (workspaceVm.current!.isPersonal && workspaceVm.properties.isNotEmpty) return showQuotaSheet(context);
   final name = await askName(
     context,
     title: 'Tambah properti',
     label: 'Nama properti',
-    hint: s.current!.isPersonal ? 'Contoh: Rumah Jl. Kenanga' : 'Contoh: Gedung A',
+    hint: workspaceVm.current!.isPersonal ? 'Contoh: Rumah Jl. Kenanga' : 'Contoh: Gedung A',
   );
   if (name == null) return;
   try {
-    await s.addProperty(name);
+    await workspaceVm.addProperty(name);
   } on QuotaException {
     if (context.mounted) await showQuotaSheet(context);
   }
@@ -431,7 +450,8 @@ Future<void> _sheet(BuildContext context, WidgetBuilder builder) => showModalBot
 
 /// M06 Pilih workspace.
 Future<void> showWorkspaceSheet(BuildContext context) => _sheet(context, (ctx) {
-  final s = AppScope.read(context);
+  final sessionVm = context.read<SessionViewModel>();
+  final workspaceVm = context.read<WorkspaceViewModel>();
   return Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,13 +460,13 @@ Future<void> showWorkspaceSheet(BuildContext context) => _sheet(context, (ctx) {
         padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Text('Pilih workspace', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700)),
       ),
-      for (final w in s.workspaces)
+      for (final w in workspaceVm.workspaces)
         Material(
-          color: w.id == s.current?.id ? RsColors.primarySoft : Colors.transparent,
+          color: w.id == workspaceVm.current?.id ? RsColors.primarySoft : Colors.transparent,
           child: InkWell(
             onTap: () async {
               Navigator.of(ctx).pop();
-              await s.switchWorkspace(w.id);
+              await workspaceVm.switchWorkspace(w.id);
             },
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -463,13 +483,13 @@ Future<void> showWorkspaceSheet(BuildContext context) => _sheet(context, (ctx) {
                       children: [
                         Text(w.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                         Text(
-                          '${w.isPersonal ? 'Pribadi' : 'Organisasi'}, ${w.members[s.user!.email.toLowerCase()]!.role.label}',
+                          '${w.isPersonal ? 'Pribadi' : 'Organisasi'}, ${w.members[sessionVm.user!.email.toLowerCase()]!.role.label}',
                           style: const TextStyle(fontSize: 15, color: RsColors.ink2),
                         ),
                       ],
                     ),
                   ),
-                  if (w.id == s.current?.id) const Icon(Icons.check, color: RsColors.primary),
+                  if (w.id == workspaceVm.current?.id) const Icon(Icons.check, color: RsColors.primary),
                 ],
               ),
             ),
@@ -501,7 +521,7 @@ Future<void> showWorkspaceSheet(BuildContext context) => _sheet(context, (ctx) {
 
 Future<void> _createOrg(BuildContext context) async {
   final name = await askName(context, title: 'Buat organisasi', label: 'Nama organisasi', hint: 'Contoh: SMA Averos', action: 'Buat');
-  if (name != null && context.mounted) await AppScope.read(context).createOrg(name);
+  if (name != null && context.mounted) await context.read<WorkspaceViewModel>().createOrg(name);
 }
 
 /// S13 Kuota gratis: one property on the free personal plan.

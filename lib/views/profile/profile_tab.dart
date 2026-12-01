@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/app_view_model.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
+import 'package:ruangscan/viewmodels/workspace_view_model.dart';
+import 'package:ruangscan/viewmodels/upload_view_model.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
@@ -13,19 +17,21 @@ import 'package:ruangscan/views/profile/delete_account_screen.dart';
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
 
-  Future<void> _rename(BuildContext context, AppState s) async {
-    final name = await askName(context, title: 'Ubah nama', sub: 'Tampil di daftar anggota dan riwayat ukur.', label: 'Nama', initial: s.user!.name);
-    if (name == null || name == s.user!.name || !context.mounted) return;
+  Future<void> _rename(BuildContext context) async {
+    final sessionVm = context.read<SessionViewModel>();
+    final name = await askName(context, title: 'Ubah nama', sub: 'Tampil di daftar anggota dan riwayat ukur.', label: 'Nama', initial: sessionVm.user!.name);
+    if (name == null || name == sessionVm.user!.name || !context.mounted) return;
     try {
-      await s.updateName(name);
+      await sessionVm.updateName(name);
       if (context.mounted) showToast(context, 'Nama sudah diganti.');
     } on AuthException catch (e) {
       if (context.mounted) showToast(context, e.message);
     }
   }
 
-  Future<void> _signOut(BuildContext context, AppState s) async {
-    final pending = s.pendingCount;
+  Future<void> _signOut(BuildContext context) async {
+    final sessionVm = context.read<SessionViewModel>();
+    final pending = context.read<UploadViewModel>().pendingCount;
     if (pending > 0) {
       final ok = await showDialog<bool>(
         context: context,
@@ -45,58 +51,61 @@ class ProfileTab extends StatelessWidget {
       );
       if (ok != true) return;
     }
-    await s.signOut();
+    await sessionVm.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final u = s.user!;
-    final google = u.method == SignInMethod.google;
-    void open(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+    return Consumer4<AppViewModel, SessionViewModel, WorkspaceViewModel, UploadViewModel>(
+      builder: (context, appVm, sessionVm, workspaceVm, uploadVm, _) {
+        final u = sessionVm.user!;
+        final google = u.method == SignInMethod.google;
+        void open(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      children: [
-        Text('Profil', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 16),
-        _IdentityCard(user: u, workspace: s.current?.name, role: s.role?.label),
-        const SizedBox(height: 24),
-        const _Section('Akun'),
-        _Row(label: 'Nama', value: u.name, onTap: () => _rename(context, s)),
-        if (google) const _Row(label: 'Masuk dengan', value: 'Google') else _Row(label: 'Ganti password', onTap: () => open(const ChangePasswordScreen())),
-        const SizedBox(height: 24),
-        const _Section('Aplikasi'),
-        Material(
-          color: RsColors.surface,
-          child: SwitchListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-            value: !s.network.online,
-            activeThumbColor: RsColors.primary,
-            onChanged: (v) => s.network.online = !v,
-            title: const Text('Mode offline (uji)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-            subtitle: const Text('Tahan unggah seolah tanpa sinyal.', style: TextStyle(fontSize: 14, color: RsColors.ink2)),
-          ),
-        ),
-        const Divider(height: 1, color: RsColors.divider),
-        _Row(label: 'Lihat pengenalan lagi', onTap: s.replayOnboarding),
-        if (s.role == Role.surveyor) ...[
-          const SizedBox(height: 16),
-          const Text('Sebagai petugas, kamu mengukur dan mengunggah. Admin yang merapikan denah.', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
-        ],
-        const SizedBox(height: 32),
-        RsButton(label: 'Keluar', secondary: true, onPressed: () => _signOut(context, s)),
-        const SizedBox(height: 20),
-        Center(
-          child: RsLink('Hapus akun', size: 15, color: RsColors.danger, onTap: () => open(const DeleteAccountScreen())),
-        ),
-        const SizedBox(height: 20),
-        const Text(
-          'RuangScan 1.0.0',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14, color: RsColors.ink2),
-        ),
-      ],
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          children: [
+            Text('Profil', style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 16),
+            _IdentityCard(user: u, workspace: workspaceVm.current?.name, role: workspaceVm.role?.label),
+            const SizedBox(height: 24),
+            const _Section('Akun'),
+            _Row(label: 'Nama', value: u.name, onTap: () => _rename(context)),
+            if (google) const _Row(label: 'Masuk dengan', value: 'Google') else _Row(label: 'Ganti password', onTap: () => open(const ChangePasswordScreen())),
+            const SizedBox(height: 24),
+            const _Section('Aplikasi'),
+            Material(
+              color: RsColors.surface,
+              child: SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                value: !uploadVm.online,
+                activeThumbColor: RsColors.primary,
+                onChanged: (v) => uploadVm.online = !v,
+                title: const Text('Mode offline (uji)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                subtitle: const Text('Tahan unggah seolah tanpa sinyal.', style: TextStyle(fontSize: 14, color: RsColors.ink2)),
+              ),
+            ),
+            const Divider(height: 1, color: RsColors.divider),
+            _Row(label: 'Lihat pengenalan lagi', onTap: appVm.replayOnboarding),
+            if (workspaceVm.role == Role.surveyor) ...[
+              const SizedBox(height: 16),
+              const Text('Sebagai petugas, kamu mengukur dan mengunggah. Admin yang merapikan denah.', style: TextStyle(fontSize: 15, color: RsColors.ink2)),
+            ],
+            const SizedBox(height: 32),
+            RsButton(label: 'Keluar', secondary: true, onPressed: () => _signOut(context)),
+            const SizedBox(height: 20),
+            Center(
+              child: RsLink('Hapus akun', size: 15, color: RsColors.danger, onTap: () => open(const DeleteAccountScreen())),
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'RuangScan 1.0.0',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: RsColors.ink2),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -1,8 +1,12 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
 import 'package:ruangscan/firebase_options.dart';
+import 'package:ruangscan/viewmodels/app_view_model.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
+import 'package:ruangscan/viewmodels/view_models.dart';
+import 'package:ruangscan/viewmodels/workspace_view_model.dart';
 import 'package:ruangscan/repositories/firebase_auth_repository.dart';
 import 'package:ruangscan/views/auth/account_type_screen.dart';
 import 'package:ruangscan/views/auth/login_screen.dart';
@@ -19,39 +23,43 @@ Future<void> main() async {
   // Accounts live on Firebase (project ruangscan-app). Workspaces, properties and
   // rooms are still stored on the phone; they move to Firestore in a later step.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  final state = AppState.local(auth: FirebaseAuthRepository())..init();
-  runApp(RuangScanApp(state: state));
+  final vms = ViewModels.local(auth: FirebaseAuthRepository());
+  vms.app.init();
+  runApp(RuangScanApp(vms: vms));
 }
 
 class RuangScanApp extends StatelessWidget {
-  const RuangScanApp({super.key, required this.state});
+  const RuangScanApp({super.key, required this.vms});
 
-  final AppState state;
+  final ViewModels vms;
 
   @override
   Widget build(BuildContext context) {
-    return AppScope(
-      state: state,
+    return MultiProvider(
+      providers: vms.providers,
       child: MaterialApp(title: 'RuangScan', debugShowCheckedModeBanner: false, theme: buildTheme(), home: const RootGate()),
     );
   }
 }
 
-/// Picks the first screen from the app state: loading, load error, onboarding, sign-in, or home.
+/// Picks the first screen from the ViewModels: loading, load error, onboarding, sign-in, or home.
 class RootGate extends StatelessWidget {
   const RootGate({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    if (!s.ready) return const _Loading();
-    if (s.loadErrorCode != null) return _LoadError(code: s.loadErrorCode!);
-    if (!s.onboarded) return const OnboardingScreen();
-    if (s.user == null) return const LoginScreen();
-    // Signed in but no workspace on this phone yet (sign-up stopped before M03,
-    // or a new phone while workspaces are still local): finish with Jenis akun.
-    if (s.current == null) return AccountTypeScreen(user: s.user!);
-    return const HomeShell();
+    return Consumer3<AppViewModel, SessionViewModel, WorkspaceViewModel>(
+      builder: (context, app, session, workspaces, _) {
+        if (!app.ready) return const _Loading();
+        if (app.loadErrorCode != null) return _LoadError(code: app.loadErrorCode!);
+        if (!app.onboarded) return const OnboardingScreen();
+        if (session.user == null) return const LoginScreen();
+        // Signed in but no workspace on this phone yet (sign-up stopped before M03,
+        // or a new phone while workspaces are still local): finish with Jenis akun.
+        if (workspaces.current == null) return AccountTypeScreen(user: session.user!);
+        return const HomeShell();
+      },
+    );
   }
 }
 
@@ -90,7 +98,7 @@ class _LoadError extends StatelessWidget {
             icon: Icons.error_outline,
             title: 'Data di HP tidak bisa dibuka',
             body: 'Coba lagi. Kalau tetap gagal, kirim kode di bawah ke admin.',
-            action: RsButton(label: 'Coba lagi', icon: Icons.refresh, onPressed: () => AppScope.read(context).init()),
+            action: RsButton(label: 'Coba lagi', icon: Icons.refresh, onPressed: () => context.read<AppViewModel>().init()),
             footer: Text(
               'Kode: $code',
               style: const TextStyle(fontFamily: kMono, fontSize: 14, color: RsColors.ink2),

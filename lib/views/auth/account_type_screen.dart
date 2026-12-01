@@ -4,7 +4,8 @@ import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/option_card.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
 import 'package:ruangscan/views/widgets/rs_text_field.dart';
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/repositories/auth_repository.dart';
 
@@ -43,7 +44,11 @@ class _AccountTypeScreenState extends State<AccountTypeScreen> {
 
     setState(() => _saving = true);
     final org = _type == AccountType.organisasi;
-    await AppScope.read(context).startWith(widget.user, type: org ? WorkspaceType.org : WorkspaceType.personal, orgName: org ? _orgName.text.trim() : null);
+    await context.read<SessionViewModel>().startWith(
+      widget.user,
+      type: org ? WorkspaceType.org : WorkspaceType.personal,
+      orgName: org ? _orgName.text.trim() : null,
+    );
     if (!mounted) return;
     // Back to the root, which now shows the home shell.
     Navigator.of(context).popUntil((r) => r.isFirst);

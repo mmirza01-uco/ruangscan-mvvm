@@ -25,8 +25,8 @@ void main() {
   testWidgets('B01-B05: balcony walls, a corner tiang and a raised floor area reach the preview', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     await tapText(tester, 'Gedung A');
     await tapText(tester, 'Kelas XI-2');
@@ -70,7 +70,7 @@ void main() {
     expect(find.text('Area 1'), findsOneWidget);
     expect(find.text('+0,15 m'), findsOneWidget);
 
-    final r = s.room('r-xi2');
+    final r = s.rooms.room('r-xi2');
     expect(r.wallSpecs[2]!.kind, WallKind.pagar);
     expect(r.wallSpecs[2]!.heightMm, 1100);
     expect(r.wallSpecs[1]!.kind, WallKind.tanpa);

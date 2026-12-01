@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
 import 'package:ruangscan/views/widgets/rs_error_banner.dart';
@@ -48,7 +49,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     if (_emailError != null) return;
     setState(() => _loading = true);
     try {
-      await AppScope.read(context).sendPasswordReset(_email.text.trim());
+      await context.read<SessionViewModel>().sendPasswordReset(_email.text.trim());
       if (!mounted) return;
       if (_sent) showToast(context, 'Link reset dikirim ulang.');
       setState(() => _sent = true);

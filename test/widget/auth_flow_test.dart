@@ -19,7 +19,7 @@ void main() {
   testWidgets('first launch shows onboarding, then sign-in', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState(onboarded: false)))!;
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     expect(find.text('Ukur ruangan, foto, unggah'), findsOneWidget);
     await tester.tap(find.text('Lewati'));
     await tester.pumpAndSettle();
@@ -29,7 +29,7 @@ void main() {
   testWidgets('login validates empty fields', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.tap(find.text('Masuk'));
     await tester.pump();
     expect(find.text('Email wajib diisi.'), findsOneWidget);
@@ -39,7 +39,7 @@ void main() {
   testWidgets('wrong password shows banner, demo account lands on Properti', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.enterText(field('Email'), 'demo@ruangscan.id');
     await tester.enterText(field('Password'), 'salah-sekali');
     await tester.tap(find.text('Masuk'));
@@ -56,7 +56,7 @@ void main() {
   testWidgets('sign up as Organisasi lands on an empty workspace', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.tap(find.text('Daftar gratis'));
     await tester.pumpAndSettle();
 
@@ -85,8 +85,11 @@ void main() {
   testWidgets('signed in without a workspace on this phone goes to Jenis akun', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    s.user = await tester.runAsync(() => s.signUp(name: 'Baru', email: 'baru@contoh.id', password: 'rahasia123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() async {
+      await s.session.signUp(name: 'Baru', email: 'baru@contoh.id', password: 'rahasia123');
+      await s.session.signIn('baru@contoh.id', 'rahasia123');
+    });
+    await tester.pumpWidget(RuangScanApp(vms: s));
     expect(find.text('Jenis akun'), findsOneWidget);
   });
 }

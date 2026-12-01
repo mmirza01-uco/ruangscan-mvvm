@@ -4,7 +4,8 @@ import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
 import 'package:ruangscan/views/widgets/rs_error_banner.dart';
 import 'package:ruangscan/views/widgets/rs_text_field.dart';
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/repositories/auth_repository.dart';
 import 'package:ruangscan/views/auth/account_type_screen.dart';
 import 'package:ruangscan/views/auth/validators.dart';
@@ -37,7 +38,7 @@ class _SignupScreenState extends State<SignupScreen> {
     });
     final nav = Navigator.of(context);
     try {
-      await AppScope.read(context).signInWithGoogle();
+      await context.read<SessionViewModel>().signInWithGoogle();
       // Back to the root: it shows Jenis akun for a new account, home for an existing one.
       nav.popUntil((r) => r.isFirst);
     } on AuthCancelled {
@@ -70,7 +71,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
     setState(() => _loading = true);
     try {
-      final user = await AppScope.read(context).signUp(name: _name.text.trim(), email: _email.text.trim(), password: _password.text);
+      final user = await context.read<SessionViewModel>().signUp(name: _name.text.trim(), email: _email.text.trim(), password: _password.text);
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => AccountTypeScreen(user: user)));
     } on AuthException catch (e) {

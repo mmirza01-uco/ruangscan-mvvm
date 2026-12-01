@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/workspace_view_model.dart';
+import 'package:ruangscan/viewmodels/room_view_model.dart';
+import 'package:ruangscan/viewmodels/upload_view_model.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
@@ -42,82 +45,85 @@ class _RoomsScreenState extends State<RoomsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final p = s.property(widget.propertyId);
-    final all = s.rooms(p.id);
-    final rooms = all.where(_keep).toList();
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(p.name),
-            Text(
-              '${p.description.isEmpty ? '' : '${p.description}, '}${all.length} ruangan',
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: RsColors.ink2),
+    return Consumer3<WorkspaceViewModel, RoomViewModel, UploadViewModel>(
+      builder: (context, workspaceVm, roomVm, uploadVm, _) {
+        final p = workspaceVm.property(widget.propertyId);
+        final all = roomVm.rooms(p.id);
+        final rooms = all.where(_keep).toList();
+        return Scaffold(
+          appBar: AppBar(
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(p.name),
+                Text(
+                  '${p.description.isEmpty ? '' : '${p.description}, '}${all.length} ruangan',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: RsColors.ink2),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          if (!s.network.online) OfflineBanner(since: s.offlineSince),
-          Expanded(
-            child: all.isEmpty
-                ? SingleChildScrollView(
-                    child: EmptyState(
-                      icon: Icons.square_foot,
-                      title: 'Belum ada ruangan',
-                      body: 'Ruangan yang kamu ukur muncul di sini.',
-                      action: RsButton(label: 'Ukur ruangan pertama', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id)),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-                    children: [
-                      TextField(
-                        controller: _search,
-                        onChanged: (_) => setState(() {}),
-                        style: const TextStyle(fontSize: 16),
-                        decoration: InputDecoration(
-                          hintText: 'Cari ruangan',
-                          hintStyle: const TextStyle(color: RsColors.ink2),
-                          prefixIcon: const Icon(Icons.search, color: RsColors.ink2),
-                          isDense: true,
-                          filled: true,
-                          fillColor: RsColors.surface,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(RsSize.radius),
-                            borderSide: const BorderSide(color: RsColors.border, width: 2),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(RsSize.radius),
-                            borderSide: const BorderSide(color: RsColors.ink, width: 2),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      _Tabs(labels: _filters, active: _filter, onTap: (i) => setState(() => _filter = i)),
-                      if (rooms.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 32),
-                          child: Text(
-                            'Tidak ada ruangan yang cocok.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: RsColors.ink2),
-                          ),
-                        ),
-                      for (final r in rooms) SwipeRoomTile(room: r),
-                    ],
-                  ),
           ),
-          if (all.isNotEmpty)
-            BottomBar(
-              children: [RsButton(label: 'Ukur ruangan baru', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id))],
-            ),
-        ],
-      ),
+          body: Column(
+            children: [
+              if (!uploadVm.online) OfflineBanner(since: uploadVm.offlineSince),
+              Expanded(
+                child: all.isEmpty
+                    ? SingleChildScrollView(
+                        child: EmptyState(
+                          icon: Icons.square_foot,
+                          title: 'Belum ada ruangan',
+                          body: 'Ruangan yang kamu ukur muncul di sini.',
+                          action: RsButton(label: 'Ukur ruangan pertama', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id)),
+                        ),
+                      )
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                        children: [
+                          TextField(
+                            controller: _search,
+                            onChanged: (_) => setState(() {}),
+                            style: const TextStyle(fontSize: 16),
+                            decoration: InputDecoration(
+                              hintText: 'Cari ruangan',
+                              hintStyle: const TextStyle(color: RsColors.ink2),
+                              prefixIcon: const Icon(Icons.search, color: RsColors.ink2),
+                              isDense: true,
+                              filled: true,
+                              fillColor: RsColors.surface,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 13),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(RsSize.radius),
+                                borderSide: const BorderSide(color: RsColors.border, width: 2),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(RsSize.radius),
+                                borderSide: const BorderSide(color: RsColors.ink, width: 2),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _Tabs(labels: _filters, active: _filter, onTap: (i) => setState(() => _filter = i)),
+                          if (rooms.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 32),
+                              child: Text(
+                                'Tidak ada ruangan yang cocok.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: RsColors.ink2),
+                              ),
+                            ),
+                          for (final r in rooms) SwipeRoomTile(room: r),
+                        ],
+                      ),
+              ),
+              if (all.isNotEmpty)
+                BottomBar(
+                  children: [RsButton(label: 'Ukur ruangan baru', icon: Icons.straighten, onPressed: () => newRoomFlow(context, p.id))],
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

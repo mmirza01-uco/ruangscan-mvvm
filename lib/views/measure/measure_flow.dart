@@ -6,7 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:ruangscan/views/measure/floor_area_screen.dart';
 import 'package:ruangscan/views/measure/plan_editor.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/room_view_model.dart';
 import 'package:ruangscan/models/geometry.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/models/plan_draft.dart';
@@ -77,7 +78,7 @@ class _MeasureFlowState extends State<MeasureFlow> {
   @override
   void initState() {
     super.initState();
-    _room = AppScope.read(context).room(widget.roomId);
+    _room = context.read<RoomViewModel>().room(widget.roomId);
     _corners = _room.corners;
     _openings = [..._room.openings];
     _wallSpecs = {..._room.wallSpecs};
@@ -105,7 +106,7 @@ class _MeasureFlowState extends State<MeasureFlow> {
     super.dispose();
   }
 
-  AppState get _app => AppScope.read(context);
+  RoomViewModel get _roomVm => context.read<RoomViewModel>();
 
   PlanSolution get _sol => _plan!.solve();
   List<Pt> get _c => _sol.corners;
@@ -127,7 +128,7 @@ class _MeasureFlowState extends State<MeasureFlow> {
 
   Future<void> _saveDraft() async {
     _room = _draft();
-    await _app.saveRoom(_room);
+    await _roomVm.saveRoom(_room);
   }
 
   // ------------------------------------------------------------------ leaving (S09)
@@ -1168,7 +1169,7 @@ class _MeasureFlowState extends State<MeasureFlow> {
   Future<void> _takePhoto(int wall, {bool gallery = false}) async {
     setState(() => _busyWall = wall);
     try {
-      final path = await _app.photos.take(roomId: _room.id, wall: wall, fromGallery: gallery);
+      final path = await _roomVm.photos.take(roomId: _room.id, wall: wall, fromGallery: gallery);
       if (path != null) {
         setState(() => _photos[wall] = path);
         await _saveDraft();

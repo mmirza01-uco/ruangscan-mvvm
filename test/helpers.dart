@@ -1,8 +1,8 @@
-import 'package:ruangscan/viewmodels/app_state.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/repositories/local_db.dart';
 import 'package:ruangscan/services/photo_service.dart';
 import 'package:ruangscan/services/uploader.dart';
+import 'package:ruangscan/viewmodels/view_models.dart';
 
 /// Returns a path without touching the disk (widget tests run on fake time, real file IO would hang).
 class FakePhotoService implements PhotoService {
@@ -38,13 +38,13 @@ class StubUploader implements Uploader {
   }
 }
 
-/// App state on in-memory storage, onboarding already done.
-Future<(AppState, MemoryJsonStore, StubUploader)> makeState({MemoryJsonStore? store, bool onboarded = true}) async {
+/// All ViewModels on in-memory storage, onboarding already done.
+Future<(ViewModels, MemoryJsonStore, StubUploader)> makeState({MemoryJsonStore? store, bool onboarded = true}) async {
   final mem = store ?? MemoryJsonStore();
   final net = NetworkStatus();
   final up = StubUploader(net);
-  final s = AppState.local(store: mem, photos: FakePhotoService(), uploader: up, network: net);
-  await s.init();
-  if (onboarded && !s.onboarded) await s.finishOnboarding();
+  final s = ViewModels.local(store: mem, photos: FakePhotoService(), uploader: up, network: net);
+  await s.app.init();
+  if (onboarded && !s.app.onboarded) await s.app.finishOnboarding();
   return (s, mem, up);
 }

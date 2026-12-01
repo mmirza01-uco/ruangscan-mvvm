@@ -28,8 +28,8 @@ void main() {
   testWidgets('measure a rectangular room from home to upload queue', (tester) async {
     phoneSize(tester);
     final (s, _, up) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
 
     // M04 → M07 → M08
@@ -106,7 +106,7 @@ void main() {
     await tapText(tester, 'Unggah');
     expect(find.text('Kelas XI-2 masuk antrean unggah'), findsOneWidget);
 
-    final room = s.room('r-xi2');
+    final room = s.rooms.room('r-xi2');
     expect(room.status, RoomStatus.terunggah);
     expect(room.corners.length, 4);
     expect(room.heightMm, 3200);
@@ -116,8 +116,8 @@ void main() {
   testWidgets('leaving mid-way keeps a draft (S09)', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     await tapText(tester, 'Gedung A');
     await tapText(tester, 'Kelas XI-3');
@@ -129,15 +129,15 @@ void main() {
     await tapText(tester, 'Batal');
     expect(find.text('Keluar dari pengukuran?'), findsOneWidget);
     await tapText(tester, 'Simpan draf dan keluar');
-    expect(s.room('r-xi3').status, RoomStatus.draf);
-    expect(s.room('r-xi3').plan!.lengths.first, 6000);
+    expect(s.rooms.room('r-xi3').status, RoomStatus.draf);
+    expect(s.rooms.room('r-xi3').plan!.lengths.first, 6000);
   });
 
   testWidgets('offline: room waits in the queue, then sends', (tester) async {
     phoneSize(tester);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
 
     await tapText(tester, 'Profil');
@@ -145,13 +145,13 @@ void main() {
     await tapText(tester, 'Properti');
     expect(find.textContaining('Offline sejak'), findsOneWidget);
 
-    final r = s.room('r-xi1');
-    await s.queueUpload(r.copyWith(heightMm: 3200, photos: {0: 'a', 1: 'b', 2: 'c', 3: 'd'}));
+    final r = s.rooms.room('r-xi1');
+    await s.upload.queueUpload(r.copyWith(heightMm: 3200, photos: {0: 'a', 1: 'b', 2: 'c', 3: 'd'}));
     await tapText(tester, 'Unggah');
     expect(find.text('Menunggu sinyal'), findsOneWidget);
 
     s.network.online = true;
     await tester.pumpAndSettle();
-    expect(s.room('r-xi1').status, RoomStatus.terunggah);
+    expect(s.rooms.room('r-xi1').status, RoomStatus.terunggah);
   });
 }

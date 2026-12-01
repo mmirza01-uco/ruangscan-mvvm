@@ -5,7 +5,8 @@ import 'package:ruangscan/views/widgets/rs_buttons.dart';
 import 'package:ruangscan/views/widgets/rs_error_banner.dart';
 import 'package:ruangscan/views/widgets/rs_logo.dart';
 import 'package:ruangscan/views/widgets/rs_text_field.dart';
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/repositories/auth_repository.dart';
 import 'package:ruangscan/views/auth/forgot_password_screen.dart';
 import 'package:ruangscan/views/auth/signup_screen.dart';
@@ -47,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = true);
     try {
       // The root switches to the home shell once a user is signed in.
-      await AppScope.read(context).signIn(_email.text.trim(), _password.text);
+      await context.read<SessionViewModel>().signIn(_email.text.trim(), _password.text);
     } on AuthException catch (e) {
       setState(() => _formError = e.message);
     } finally {
@@ -62,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       // A new Google user has no workspace yet; the root then shows Jenis akun.
-      await AppScope.read(context).signInWithGoogle();
+      await context.read<SessionViewModel>().signInWithGoogle();
     } on AuthCancelled {
       // Closed the picker: nothing to say.
     } on AuthException catch (e) {

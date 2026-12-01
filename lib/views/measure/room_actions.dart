@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/room_view_model.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
@@ -31,7 +32,7 @@ Future<void> openRoom(BuildContext context, Room room) {
 Future<void> newRoomFlow(BuildContext context, String propertyId) async {
   final name = await askName(context, title: 'Ruangan baru', label: 'Nama ruangan', hint: 'Contoh: Kelas XI-2', action: 'Lanjut');
   if (name == null || !context.mounted) return;
-  final room = await AppScope.read(context).addRoom(propertyId, name);
+  final room = await context.read<RoomViewModel>().addRoom(propertyId, name);
   if (!context.mounted) return;
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MethodScreen(roomId: room.id)));
 }
@@ -53,7 +54,7 @@ Future<bool> confirmDeleteRoom(BuildContext context, Room r) async {
     action: 'Hapus ruangan',
   );
   if (!ok || !context.mounted) return false;
-  await AppScope.read(context).deleteRoom(r.id);
+  await context.read<RoomViewModel>().deleteRoom(r.id);
   if (context.mounted) showToast(context, '${r.name} dihapus.');
   return true;
 }
@@ -67,15 +68,15 @@ Future<bool> confirmClearRoom(BuildContext context, Room r) async {
     action: 'Hapus hasil ukur',
   );
   if (!ok || !context.mounted) return false;
-  await AppScope.read(context).clearRoom(r.id);
+  await context.read<RoomViewModel>().clearRoom(r.id);
   if (context.mounted) showToast(context, 'Hasil ukur ${r.name} dihapus.');
   return true;
 }
 
 /// H02 / H04: the ⋮ menu on Pratinjau. Pops back to the list after either action.
 Future<void> showRoomMenu(BuildContext context, Room r) async {
-  final s = AppScope.read(context);
-  final canClear = s.canClearRoom(r), canDelete = s.canDeleteRoom(r);
+  final roomVm = context.read<RoomViewModel>();
+  final canClear = roomVm.canClearRoom(r), canDelete = roomVm.canDeleteRoom(r);
   final pick = await showModalBottomSheet<String>(
     context: context,
     backgroundColor: RsColors.surface,
@@ -202,32 +203,35 @@ class SwipeRoomTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final tile = RoomTile(room: room, onTap: () => openRoom(context, room));
-    final delete = s.canDeleteRoom(room);
-    if (!delete && !s.canClearRoom(room)) return tile;
-    return Dismissible(
-      key: ValueKey('room-${room.id}'),
-      direction: DismissDirection.endToStart,
-      // Clearing keeps the row, so it never lets the Dismissible remove it.
-      confirmDismiss: (_) async => delete ? confirmDeleteRoom(context, room) : (await confirmClearRoom(context, room)) && false,
-      background: Container(
-        color: delete ? RsColors.danger : RsColors.c700,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(delete ? Icons.delete_outline : Icons.refresh, color: Colors.white),
-            const SizedBox(height: 4),
-            Text(
-              delete ? 'Hapus' : 'Hapus ukur',
-              style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+    return Consumer<RoomViewModel>(
+      builder: (context, roomVm, _) {
+        final tile = RoomTile(room: room, onTap: () => openRoom(context, room));
+        final delete = roomVm.canDeleteRoom(room);
+        if (!delete && !roomVm.canClearRoom(room)) return tile;
+        return Dismissible(
+          key: ValueKey('room-${room.id}'),
+          direction: DismissDirection.endToStart,
+          // Clearing keeps the row, so it never lets the Dismissible remove it.
+          confirmDismiss: (_) async => delete ? confirmDeleteRoom(context, room) : (await confirmClearRoom(context, room)) && false,
+          background: Container(
+            color: delete ? RsColors.danger : RsColors.c700,
+            alignment: Alignment.centerRight,
+            padding: const EdgeInsets.only(right: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(delete ? Icons.delete_outline : Icons.refresh, color: Colors.white),
+                const SizedBox(height: 4),
+                Text(
+                  delete ? 'Hapus' : 'Hapus ukur',
+                  style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-      child: tile,
+          ),
+          child: tile,
+        );
+      },
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:provider/provider.dart';
+import 'package:ruangscan/viewmodels/session_view_model.dart';
+import 'package:ruangscan/viewmodels/workspace_view_model.dart';
 import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/views/theme/tokens.dart';
 import 'package:ruangscan/views/widgets/rs_buttons.dart';
@@ -42,7 +44,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     try {
-      await AppScope.read(context).deleteAccount(password: google ? null : _password.text);
+      await context.read<SessionViewModel>().deleteAccount(password: google ? null : _password.text);
       nav.popUntil((r) => r.isFirst);
       messenger
         ..hideCurrentSnackBar()
@@ -60,13 +62,16 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context);
-    final u = s.user;
-    if (u == null) return const Scaffold();
-    final blocker = s.deleteBlocker;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hapus akun')),
-      body: SafeArea(child: blocker != null ? _blocked(blocker) : _confirm(s, u)),
+    return Consumer2<SessionViewModel, WorkspaceViewModel>(
+      builder: (context, sessionVm, workspaceVm, _) {
+        final u = sessionVm.user;
+        if (u == null) return const Scaffold();
+        final blocker = workspaceVm.deleteBlocker;
+        return Scaffold(
+          appBar: AppBar(title: const Text('Hapus akun')),
+          body: SafeArea(child: blocker != null ? _blocked(blocker) : _confirm(workspaceVm, u)),
+        );
+      },
     );
   }
 
@@ -94,9 +99,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     ],
   );
 
-  Widget _confirm(AppState s, AppUser u) {
+  Widget _confirm(WorkspaceViewModel workspaceVm, AppUser u) {
     final google = u.method == SignInMethod.google;
-    final personal = s.workspaces
+    final personal = workspaceVm.workspaces
         .where((w) => w.members.length == 1 && w.members[u.email.toLowerCase()]?.role == Role.owner)
         .map((w) => '“${w.name}”')
         .toList();

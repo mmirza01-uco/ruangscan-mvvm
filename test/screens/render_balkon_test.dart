@@ -19,8 +19,8 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
     Future<void> shot(String name) async {
       FocusManager.instance.primaryFocus?.unfocus();
@@ -58,7 +58,7 @@ void main() {
     await shot('b04_langkah3');
 
     // 3D of the same balcony, straight from the saved room
-    final r = s.room('r-xi2');
+    final r = s.rooms.room('r-xi2');
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(

@@ -45,8 +45,8 @@ void main() {
     addTearDown(tester.view.reset);
 
     final (s, _, _) = (await tester.runAsync(() => makeState()))!;
-    await tester.runAsync(() => s.signIn('demo@ruangscan.id', 'ruangscan123'));
-    await tester.pumpWidget(RuangScanApp(state: s));
+    await tester.runAsync(() => s.session.signIn('demo@ruangscan.id', 'ruangscan123'));
+    await tester.pumpWidget(RuangScanApp(vms: s));
     await tester.pumpAndSettle();
 
     Future<void> shot(String name) async {
@@ -127,7 +127,7 @@ void main() {
     await shot('m11_pratinjau');
 
     // Drawing a room by its corners
-    await tester.runAsync(() => s.addRoom('p-a', 'Aula'));
+    await tester.runAsync(() => s.rooms.addRoom('p-a', 'Aula'));
     Navigator.of(tester.element(find.byType(Scaffold).last)).pop();
     await tester.pumpAndSettle();
     await tap('Aula');
@@ -145,10 +145,12 @@ void main() {
     // Upload queue with every status, offline
     await tester.runAsync(() async {
       s.network.online = false;
-      final base = s.room('r-xii1');
-      await s.saveRoom(base.copyWith(status: RoomStatus.gagal, corners: ShapeFactory.build(ShapeKind.rect, [7800, 7200]), error: 'Foto dinding D2 hilang.'));
-      await s.saveRoom(s.room('r-kim').copyWith(status: RoomStatus.menunggu, corners: ShapeFactory.build(ShapeKind.l, [10000, 8000, 6000, 3000])));
-      await s.saveRoom(s.room('r-x2').copyWith(uploadedAt: DateTime.now()));
+      final base = s.rooms.room('r-xii1');
+      await s.rooms.saveRoom(
+        base.copyWith(status: RoomStatus.gagal, corners: ShapeFactory.build(ShapeKind.rect, [7800, 7200]), error: 'Foto dinding D2 hilang.'),
+      );
+      await s.rooms.saveRoom(s.rooms.room('r-kim').copyWith(status: RoomStatus.menunggu, corners: ShapeFactory.build(ShapeKind.l, [10000, 8000, 6000, 3000])));
+      await s.rooms.saveRoom(s.rooms.room('r-x2').copyWith(uploadedAt: DateTime.now()));
     });
     Navigator.of(tester.element(find.byType(Scaffold).last)).popUntil((r) => r.isFirst);
     await tester.pumpAndSettle();
@@ -157,7 +159,7 @@ void main() {
     await tap('Properti');
     await shot('s06_offline');
 
-    await tester.runAsync(() => s.switchWorkspace('ws-rumah-demo'));
+    await tester.runAsync(() => s.workspaces.switchWorkspace('ws-rumah-demo'));
     await tester.pumpAndSettle();
     await shot('m05_pribadi');
     await tap('Tambah properti');
