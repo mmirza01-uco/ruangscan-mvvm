@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:provider/provider.dart';
+import 'package:ruangscan/views/measure/room_actions.dart';
 import 'package:ruangscan/viewmodels/app_view_model.dart';
 import 'package:ruangscan/viewmodels/session_view_model.dart';
 import 'package:ruangscan/viewmodels/workspace_view_model.dart';
@@ -27,6 +28,31 @@ class ProfileTab extends StatelessWidget {
     } on AuthException catch (e) {
       if (context.mounted) showToast(context, e.message);
     }
+  }
+
+  /// Update: rename the open workspace (owner and admin).
+  Future<void> _renameWorkspace(BuildContext context) async {
+    final workspaceVm = context.read<WorkspaceViewModel>();
+    final ws = workspaceVm.current!;
+    final name = await askName(context, title: 'Nama workspace', label: 'Nama', initial: ws.name);
+    if (name == null || name == ws.name || !context.mounted) return;
+    await workspaceVm.renameWorkspace(ws.id, name);
+    if (context.mounted) showToast(context, 'Nama workspace diganti.');
+  }
+
+  /// Delete: the open workspace with everything in it (owner only).
+  Future<void> _deleteWorkspace(BuildContext context) async {
+    final workspaceVm = context.read<WorkspaceViewModel>();
+    final ws = workspaceVm.current!;
+    final ok = await confirmAction(
+      context,
+      title: 'Hapus ${ws.name}?',
+      body: 'Semua properti, ruangan, denah, dan foto di workspace ini ikut dihapus. Tidak bisa dibatalkan.',
+      action: 'Hapus workspace',
+    );
+    if (!ok || !context.mounted) return;
+    await workspaceVm.deleteWorkspace(ws.id);
+    if (context.mounted) showToast(context, '${ws.name} dihapus.');
   }
 
   Future<void> _signOut(BuildContext context) async {
@@ -72,6 +98,12 @@ class ProfileTab extends StatelessWidget {
             const _Section('Akun'),
             _Row(label: 'Nama', value: u.name, onTap: () => _rename(context)),
             if (google) const _Row(label: 'Masuk dengan', value: 'Google') else _Row(label: 'Ganti password', onTap: () => open(const ChangePasswordScreen())),
+            if (workspaceVm.canManage && workspaceVm.current != null) ...[
+              const SizedBox(height: 24),
+              const _Section('Workspace'),
+              _Row(label: 'Nama workspace', value: workspaceVm.current!.name, onTap: () => _renameWorkspace(context)),
+              if (workspaceVm.role == Role.owner) _Row(label: 'Hapus workspace', onTap: () => _deleteWorkspace(context)),
+            ],
             const SizedBox(height: 24),
             const _Section('Aplikasi'),
             Material(

@@ -37,13 +37,21 @@ Future<void> newRoomFlow(BuildContext context, String propertyId) async {
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MethodScreen(roomId: room.id)));
 }
 
+/// Update: a new name for the room.
+Future<void> renameRoomFlow(BuildContext context, Room r) async {
+  final name = await askName(context, title: 'Ganti nama ruangan', label: 'Nama ruangan', initial: r.name);
+  if (name == null || name == r.name || !context.mounted) return;
+  await context.read<RoomViewModel>().renameRoom(r.id, name);
+  if (context.mounted) showToast(context, 'Nama ruangan diganti.');
+}
+
 // ---------------------------------------------------------------------------------------------
 // Board "Hapus ruangan": H02 menu, H03 confirm. Both actions always ask first.
 
 /// H03. Returns true when the room was deleted.
 Future<bool> confirmDeleteRoom(BuildContext context, Room r) async {
   final photos = r.photos.length;
-  final ok = await _confirm(
+  final ok = await confirmAction(
     context,
     title: 'Hapus ${r.name}?',
     body: [
@@ -61,7 +69,7 @@ Future<bool> confirmDeleteRoom(BuildContext context, Room r) async {
 
 /// Returns true when the measurement was cleared.
 Future<bool> confirmClearRoom(BuildContext context, Room r) async {
-  final ok = await _confirm(
+  final ok = await confirmAction(
     context,
     title: 'Hapus hasil ukur ${r.name}?',
     body: 'Ukuran, denah, dan foto dihapus. Ruangannya tetap ada dengan status Belum diukur.',
@@ -90,6 +98,12 @@ Future<void> showRoomMenu(BuildContext context, Room r) async {
           children: [
             Text(r.name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
+            _MenuRow(
+              icon: Icons.edit_outlined,
+              title: 'Ganti nama',
+              sub: 'Nama baru tampil di daftar dan web app.',
+              onTap: () => Navigator.of(ctx).pop('rename'),
+            ),
             if (canClear)
               _MenuRow(
                 icon: Icons.refresh,
@@ -123,12 +137,13 @@ Future<void> showRoomMenu(BuildContext context, Room r) async {
     ),
   );
   if (pick == null || !context.mounted) return;
+  if (pick == 'rename') return renameRoomFlow(context, r);
   final nav = Navigator.of(context);
   final done = pick == 'delete' ? await confirmDeleteRoom(context, r) : await confirmClearRoom(context, r);
   if (done) nav.pop();
 }
 
-Future<bool> _confirm(BuildContext context, {required String title, required String body, required String action}) async {
+Future<bool> confirmAction(BuildContext context, {required String title, required String body, required String action}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(

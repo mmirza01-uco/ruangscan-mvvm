@@ -52,6 +52,20 @@ class _RoomsScreenState extends State<RoomsScreen> {
         final rooms = all.where(_keep).toList();
         return Scaffold(
           appBar: AppBar(
+            actions: [
+              if (workspaceVm.canManage)
+                PopupMenuButton<String>(
+                  tooltip: 'Menu properti',
+                  onSelected: (v) => v == 'rename' ? renamePropertyFlow(context, p) : deletePropertyFlow(context, p, all.length),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'rename', child: Text('Ubah nama properti')),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Hapus properti', style: TextStyle(color: RsColors.danger)),
+                    ),
+                  ],
+                ),
+            ],
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

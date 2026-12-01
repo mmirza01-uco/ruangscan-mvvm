@@ -438,6 +438,30 @@ Future<void> addPropertyFlow(BuildContext context) async {
   }
 }
 
+/// Update: rename a property (owner and admin).
+Future<void> renamePropertyFlow(BuildContext context, Property p) async {
+  final name = await askName(context, title: 'Ubah nama properti', label: 'Nama properti', initial: p.name);
+  if (name == null || name == p.name || !context.mounted) return;
+  await context.read<WorkspaceViewModel>().updateProperty(p.id, name: name);
+  if (context.mounted) showToast(context, 'Nama properti diganti.');
+}
+
+/// Delete: a property with all its rooms (owner and admin). Leaves the room list first.
+Future<void> deletePropertyFlow(BuildContext context, Property p, int rooms) async {
+  final ok = await confirmAction(
+    context,
+    title: 'Hapus ${p.name}?',
+    body: '${rooms > 0 ? 'Semua $rooms ruangan di dalamnya, beserta denah dan fotonya, ikut dihapus. ' : ''}Tidak bisa dibatalkan.',
+    action: 'Hapus properti',
+  );
+  if (!ok || !context.mounted) return;
+  final workspaceVm = context.read<WorkspaceViewModel>();
+  final messenger = ScaffoldMessenger.of(context);
+  Navigator.of(context).popUntil((route) => route.isFirst);
+  await workspaceVm.deleteProperty(p.id);
+  messenger.showSnackBar(SnackBar(content: Text('${p.name} dihapus.')));
+}
+
 Future<void> _sheet(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
