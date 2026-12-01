@@ -1,0 +1,103 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
+
+import 'app/app_state.dart';
+import 'firebase_options.dart';
+import 'features/auth/data/firebase_auth_repository.dart';
+import 'features/auth/presentation/account_type_screen.dart';
+import 'features/auth/presentation/login_screen.dart';
+import 'features/home/home_shell.dart';
+import 'features/onboarding/onboarding_screen.dart';
+import 'theme/app_theme.dart';
+import 'theme/tokens.dart';
+import 'widgets/rs_buttons.dart';
+import 'widgets/rs_logo.dart';
+import 'widgets/rs_parts.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Accounts live on Firebase (project ruangscan-app). Workspaces, properties and
+  // rooms are still stored on the phone; they move to Firestore in a later step.
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final state = AppState.local(auth: FirebaseAuthRepository())..init();
+  runApp(RuangScanApp(state: state));
+}
+
+class RuangScanApp extends StatelessWidget {
+  const RuangScanApp({super.key, required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScope(
+      state: state,
+      child: MaterialApp(title: 'RuangScan', debugShowCheckedModeBanner: false, theme: buildTheme(), home: const RootGate()),
+    );
+  }
+}
+
+/// Picks the first screen from the app state: loading, load error, onboarding, sign-in, or home.
+class RootGate extends StatelessWidget {
+  const RootGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    if (!s.ready) return const _Loading();
+    if (s.loadErrorCode != null) return _LoadError(code: s.loadErrorCode!);
+    if (!s.onboarded) return const OnboardingScreen();
+    if (s.user == null) return const LoginScreen();
+    // Signed in but no workspace on this phone yet (sign-up stopped before M03,
+    // or a new phone while workspaces are still local): finish with Jenis akun.
+    if (s.current == null) return AccountTypeScreen(user: s.user!);
+    return const HomeShell();
+  }
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RsLogo(size: 56),
+            SizedBox(height: 20),
+            SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: RsColors.primary)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// S11 pattern for the app's own data: plain message, error code, retry.
+class _LoadError extends StatelessWidget {
+  const _LoadError({required this.code});
+
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: EmptyState(
+            icon: Icons.error_outline,
+            title: 'Data di HP tidak bisa dibuka',
+            body: 'Coba lagi. Kalau tetap gagal, kirim kode di bawah ke admin.',
+            action: RsButton(label: 'Coba lagi', icon: Icons.refresh, onPressed: () => AppScope.read(context).init()),
+            footer: Text(
+              'Kode: $code',
+              style: const TextStyle(fontFamily: kMono, fontSize: 14, color: RsColors.ink2),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,45 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ruangscan/core/models.dart';
+
+import '../helpers.dart';
+
+void main() {
+  test('petugas: only clear a room not uploaded yet, never delete', () async {
+    final (s, _, _) = await makeState();
+    await s.signIn('demo@ruangscan.id', 'ruangscan123'); // petugas at SMA Averos
+    expect(s.canDeleteRoom(s.room('r-xi1')), isFalse);
+    expect(s.canClearRoom(s.room('r-xi1')), isTrue); // draf
+    expect(s.canClearRoom(s.room('r-x1')), isFalse); // terunggah
+    expect(s.canClearRoom(s.room('r-xi2')), isFalse); // nothing measured yet
+  });
+
+  test('pemilik (Pribadi) and admin may delete; not while uploading', () async {
+    final (s, _, _) = await makeState();
+    await s.signIn('demo@ruangscan.id', 'ruangscan123');
+    expect(s.canDeleteRoom(s.room('r-tamu')), isTrue); // pemilik, Pribadi
+    expect(s.canDeleteRoom(s.room('r-mts1')), isTrue); // admin at MTs
+    expect(s.canClearRoom(s.room('r-tamu')), isTrue); // even uploaded
+    await s.saveRoom(s.room('r-tamu').copyWith(status: RoomStatus.mengunggah));
+    expect(s.canDeleteRoom(s.room('r-tamu')), isFalse);
+  });
+
+  test('delete removes the room and its photos; clear keeps it as Belum diukur', () async {
+    final (s, _, _) = await makeState();
+    final photos = s.photos as FakePhotoService;
+    await s.signIn('demo@ruangscan.id', 'ruangscan123');
+    await s.saveRoom(s.room('r-kamar2').copyWith(photos: {0: '/fake/k2_D1.jpg'}));
+    await s.saveRoom(s.room('r-tamu').copyWith(photos: {0: '/fake/tamu_D1.jpg'}));
+
+    await s.clearRoom('r-kamar2');
+    final k2 = s.room('r-kamar2');
+    expect(k2.status, RoomStatus.belum);
+    expect(k2.corners, isEmpty);
+    expect(k2.name, 'Kamar 2');
+    expect(photos.discarded, contains('/fake/k2_D1.jpg'));
+
+    await s.deleteRoom('r-tamu');
+    expect(s.rooms('p-rumah').map((r) => r.id), isNot(contains('r-tamu')));
+    expect(s.db.rooms.containsKey('r-tamu'), isFalse);
+    expect(photos.discarded, contains('/fake/tamu_D1.jpg'));
+  });
+}

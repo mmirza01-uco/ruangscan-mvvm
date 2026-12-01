@@ -1,0 +1,23 @@
+{
+  // RuangScan = proyek Flutter. Matikan mesin Java/Gradle yang ikut menyala gara-gara folder android/.
+  "java.import.gradle.enabled": false,
+  "java.import.maven.enabled": false,
+  "java.autobuild.enabled": false,
+  "java.configuration.checkProjectSettingsExclusions": false,
+  "java.import.exclusions": ["**/android/**", "**/build/**", "**/.dart_tool/**"],
+  "gradle.autoDetect": "off",
+  "kotlin.languageServer.enabled": false,
+
+  // Jangan pantau/cari di folder hasil build (ribuan file).
+  "files.watcherExclude": {
+    "**/build/**": true,
+    "**/.dart_tool/**": true,
+    "**/ios/Pods/**": true,
+    "**/android/.gradle/**": true
+  },
+  "search.exclude": {
+    "**/build": true,
+    "**/.dart_tool": true,
+    "**/ios/Pods": true
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "1791707895",
+    "project_id": "ruangscan-app",
+    "storage_bucket": "ruangscan-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1791707895:android:83b6e7209fdeaed73f61f2",
+        "android_client_info": {
+          "package_name": "id.rushd.ruangscan"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1791707895-qsrqbm0prrg107b8gd2p28akneu5uroi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.rushd.ruangscan",
+            "certificate_hash": "b10960bef1df93155f1fddc908b8043082cebc8e"
+          }
+        },
+        {
+          "client_id": "1791707895-bhhs2tvfbvrs2mcm8tu7vcfc30hfvp84.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAgT9o07hPClMZrjpDwKZuB8iTqMX4nBZY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1791707895-bhhs2tvfbvrs2mcm8tu7vcfc30hfvp84.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1791707895-v01194jpvmiasvpdlga0k2djqehfjs6e.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.rushd.ruangscan"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

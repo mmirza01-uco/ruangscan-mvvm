@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CLIENT_ID</key>
+	<string>1791707895-v01194jpvmiasvpdlga0k2djqehfjs6e.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.1791707895-v01194jpvmiasvpdlga0k2djqehfjs6e</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>1791707895-qsrqbm0prrg107b8gd2p28akneu5uroi.apps.googleusercontent.com</string>
+	<key>API_KEY</key>
+	<string>AIzaSyBwFOoAluvGe7Cbf-gysRqlAcbrqDPZOmA</string>
+	<key>GCM_SENDER_ID</key>
+	<string>1791707895</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>id.rushd.ruangscan</string>
+	<key>PROJECT_ID</key>
+	<string>ruangscan-app</string>
+	<key>STORAGE_BUCKET</key>
+	<string>ruangscan-app.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:1791707895:ios:418a4c1db6c5d3db3f61f2</string>
+</dict>
+</plist>
