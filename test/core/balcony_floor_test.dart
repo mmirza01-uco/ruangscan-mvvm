@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
 
 void main() {
   const room = [Pt(0, 0), Pt(4000, 0), Pt(4000, 2000), Pt(0, 2000)]; // balkon 4,00 × 2,00

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
+import 'package:ruangscan/models/geometry.dart';
 
 bool isClockwise(List<Pt> c) {
   var s = 0.0;

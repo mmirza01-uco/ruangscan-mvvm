@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/widgets/room_3d.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/views/widgets/room_3d.dart';
 
 import 'render_screens_test.dart' show loadFonts;
 

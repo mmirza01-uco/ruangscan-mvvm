@@ -1,8 +1,8 @@
-import 'package:ruangscan/app/app_state.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/data/local_db.dart';
-import 'package:ruangscan/data/photo_service.dart';
-import 'package:ruangscan/data/uploader.dart';
+import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/repositories/local_db.dart';
+import 'package:ruangscan/services/photo_service.dart';
+import 'package:ruangscan/services/uploader.dart';
 
 /// Returns a path without touching the disk (widget tests run on fake time, real file IO would hang).
 class FakePhotoService implements PhotoService {

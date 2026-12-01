@@ -6,8 +6,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/main.dart';
 
 import '../helpers.dart';
@@ -146,9 +146,7 @@ void main() {
     await tester.runAsync(() async {
       s.network.online = false;
       final base = s.room('r-xii1');
-      await s.saveRoom(
-        base.copyWith(status: RoomStatus.gagal, corners: ShapeFactory.build(ShapeKind.rect, [7800, 7200]), error: 'Foto dinding D2 hilang.'),
-      );
+      await s.saveRoom(base.copyWith(status: RoomStatus.gagal, corners: ShapeFactory.build(ShapeKind.rect, [7800, 7200]), error: 'Foto dinding D2 hilang.'));
       await s.saveRoom(s.room('r-kim').copyWith(status: RoomStatus.menunggu, corners: ShapeFactory.build(ShapeKind.l, [10000, 8000, 6000, 3000])));
       await s.saveRoom(s.room('r-x2').copyWith(uploadedAt: DateTime.now()));
     });

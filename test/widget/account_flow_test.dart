@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/features/auth/data/auth_repository.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/repositories/auth_repository.dart';
 import 'package:ruangscan/main.dart';
 
 import '../helpers.dart';

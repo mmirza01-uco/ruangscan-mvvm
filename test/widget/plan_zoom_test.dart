@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/widgets/plan_view.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/views/widgets/plan_view.dart';
 
 void main() {
   testWidgets('two fingers zoom the plan, a wall tap still lands on the right wall, Lihat semua resets', (tester) async {

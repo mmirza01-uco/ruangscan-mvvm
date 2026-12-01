@@ -1,18 +1,18 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
-import 'app/app_state.dart';
-import 'firebase_options.dart';
-import 'features/auth/data/firebase_auth_repository.dart';
-import 'features/auth/presentation/account_type_screen.dart';
-import 'features/auth/presentation/login_screen.dart';
-import 'features/home/home_shell.dart';
-import 'features/onboarding/onboarding_screen.dart';
-import 'theme/app_theme.dart';
-import 'theme/tokens.dart';
-import 'widgets/rs_buttons.dart';
-import 'widgets/rs_logo.dart';
-import 'widgets/rs_parts.dart';
+import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:ruangscan/firebase_options.dart';
+import 'package:ruangscan/repositories/firebase_auth_repository.dart';
+import 'package:ruangscan/views/auth/account_type_screen.dart';
+import 'package:ruangscan/views/auth/login_screen.dart';
+import 'package:ruangscan/views/home/home_shell.dart';
+import 'package:ruangscan/views/onboarding/onboarding_screen.dart';
+import 'package:ruangscan/views/theme/app_theme.dart';
+import 'package:ruangscan/views/theme/tokens.dart';
+import 'package:ruangscan/views/widgets/rs_buttons.dart';
+import 'package:ruangscan/views/widgets/rs_logo.dart';
+import 'package:ruangscan/views/widgets/rs_parts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

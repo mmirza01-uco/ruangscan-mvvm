@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
 
 void main() {
   test('new opening goes in the middle of the wall', () {

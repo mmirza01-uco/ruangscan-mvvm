@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/features/measure/plan_editor.dart';
-import 'package:ruangscan/widgets/plan_view.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/views/measure/plan_editor.dart';
+import 'package:ruangscan/views/widgets/plan_view.dart';
 
 /// Where the plan editor draws [p] (mm) on screen, using the editor's own fit (pad 48, no zoom).
 Offset planPoint(WidgetTester tester, double x, double y) {

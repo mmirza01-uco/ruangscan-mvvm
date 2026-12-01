@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/app/app_state.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
+import 'package:ruangscan/viewmodels/app_state.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
 
 import '../helpers.dart';
 

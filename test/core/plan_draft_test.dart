@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/core/plan_draft.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/models/plan_draft.dart';
 
 void main() {
   const rect = [Pt(0, 0), Pt(4000, 0), Pt(4000, 3000), Pt(0, 3000)];

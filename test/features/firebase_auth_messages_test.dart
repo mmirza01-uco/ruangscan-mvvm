@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/features/auth/data/firebase_auth_repository.dart';
+import 'package:ruangscan/repositories/firebase_auth_repository.dart';
 
 void main() {
   test('Firebase error codes become plain Indonesian messages', () {

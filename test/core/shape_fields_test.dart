@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
+import 'package:ruangscan/models/geometry.dart';
 
 /// M10b highlights the wall a field measures. That wall must have exactly the typed length.
 void main() {

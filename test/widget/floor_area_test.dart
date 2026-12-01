@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/features/measure/floor_area_screen.dart';
-import 'package:ruangscan/theme/app_theme.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/views/measure/floor_area_screen.dart';
+import 'package:ruangscan/views/theme/app_theme.dart';
 
 import 'auth_flow_test.dart' show phoneSize;
 

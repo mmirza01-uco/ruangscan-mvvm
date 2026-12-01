@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
 import 'package:ruangscan/main.dart';
 
 import '../helpers.dart';
@@ -79,10 +79,7 @@ void main() {
     final door = (s as dynamic).room('r-xi2').openings.single as Opening;
     expect(door.offsetMm % 50, 0);
     expect(door.offsetMm, closeTo(5550, 100));
-    expect(
-      tester.widget<TextField>(measureField('Jarak sisi kiri')).controller!.text,
-      (door.offsetMm / 1000).toStringAsFixed(2).replaceAll('.', ','),
-    );
+    expect(tester.widget<TextField>(measureField('Jarak sisi kiri')).controller!.text, (door.offsetMm / 1000).toStringAsFixed(2).replaceAll('.', ','));
   });
 
   testWidgets('E08: all four walls measured with a 40 cm gap: warn, then keep it', (tester) async {

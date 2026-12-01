@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ruangscan/main.dart';
-import 'package:ruangscan/widgets/room_3d.dart';
+import 'package:ruangscan/views/widgets/room_3d.dart';
 
 import '../helpers.dart';
 import '../widget/balcony_flow_test.dart' show measureField, tapText;

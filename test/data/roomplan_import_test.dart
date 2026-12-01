@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ruangscan/core/geometry.dart';
-import 'package:ruangscan/core/models.dart';
-import 'package:ruangscan/data/measure_methods.dart';
-import 'package:ruangscan/data/roomplan_import.dart';
+import 'package:ruangscan/models/geometry.dart';
+import 'package:ruangscan/models/models.dart';
+import 'package:ruangscan/services/measure_methods.dart';
+import 'package:ruangscan/services/roomplan_import.dart';
 
 void main() {
   final sample = jsonDecode(File('assets/samples/roomplan_kelas.json').readAsStringSync()) as Map<String, dynamic>;
